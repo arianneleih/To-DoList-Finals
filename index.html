@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow - To Do App</title>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif;
+    }
+
+    body {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 800px;
+        background: rgba(255, 255, 255, 0.15);
+        padding: 40px;
+        border-radius: 20px;
+        backdrop-filter: blur(15px);
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        color: #fff;
+    }
+
+    .header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #fff;
+    }
+
+    .app-title {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    .app-title h2 {
+        font-size: 2rem;
+        font-weight: 600;
+    }
+
+    .subtitle {
+        text-align: center;
+        margin-bottom: 30px;
+        font-size: 1rem;
+        opacity: 0.8;
+    }
+
+    .input-container {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 30px;
+    }
+
+    .task-input, .date-input, .time-input {
+        flex: 1;
+        padding: 12px 15px;
+        border-radius: 10px;
+        border: none;
+        outline: none;
+        font-size: 1rem;
+        background: rgba(255,255,255,0.25);
+        color: #fff;
+        backdrop-filter: blur(10px);
+    }
+
+    .date-input, .time-input { width: 170px; }
+
+    .task-input::placeholder, .date-input::placeholder, .time-input::placeholder {
+        color: rgba(255,255,255,0.7);
+    }
+
+    .add-btn {
+        padding: 12px 25px;
+        background: linear-gradient(135deg, #00d2ff, #3a47d5);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .add-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+
+    .task-list { list-style: none; }
+
+    .task-item {
+        background: rgba(255,255,255,0.2);
+        padding: 15px 20px;
+        margin-bottom: 12px;
+        border-radius: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        backdrop-filter: blur(10px);
+        border-left: 4px solid #00d2ff;
+    }
+
+    .task-item.completed { opacity: 0.6; text-decoration: line-through; }
+
+    .task-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .task-top input { width: 22px; height: 22px; cursor: pointer; }
+
+    .task-text { flex: 1; font-size: 1.05rem; }
+
+    .task-datetime { font-size: 0.9rem; opacity: 0.8; margin-left: 32px; }
+
+    .delete-btn {
+        background: #ff4d4d;
+        padding: 7px 15px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        color: white;
+        width: 80px;
+        transition: 0.3s;
+    }
+
+    .delete-btn:hover { background: #e60000; }
+
+    .stats {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255,255,255,0.3);
+    }
+
+    .stat-item { text-align: center; }
+    .stat-number { font-size: 1.8rem; font-weight: 700; }
+    .stat-label { font-size: 0.9rem; opacity: 0.8; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>ARIANNE LIEH AWAT</h1>
+    </div>
+
+    <div class="app-title"><h2>TaskFlow</h2></div>
+    <p class="subtitle">Organize your day, one task at a time</p>
+
+    <div class="input-container">
+        <input type="text" class="task-input" id="taskInput" placeholder="Add new task">
+        <input type="date" class="date-input" id="taskDate">
+        <input type="time" class="time-input" id="taskTime">
+        <button class="add-btn" onclick="addTask()">Add Task</button>
+    </div>
+
+    <ul class="task-list" id="taskList"></ul>
+
+    <div class="stats">
+        <div class="stat-item">
+            <div class="stat-number" id="totalTasks">0</div>
+            <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" id="completedTasks">0</div>
+            <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number" id="pendingTasks">0</div>
+            <div class="stat-label">Pending</div>
+        </div>
+    </div>
+</div>
+
+<script>
+let tasks = [];
+
+Notification.requestPermission();
+
+function addTask() {
+    const text = document.getElementById('taskInput').value.trim();
+    const date = document.getElementById('taskDate').value;
+    const time = document.getElementById('taskTime').value;
+
+    if (!text) return alert("Please enter a task!");
+    if (!date) return alert("Please select a date!");
+    if (!time) return alert("Please select a time!");
+
+    const task = { id: Date.now(), text, date, time, completed: false, notified: false };
+    tasks.push(task);
+    renderTasks();
+    updateStats();
+
+    document.getElementById('taskInput').value = "";
+    document.getElementById('taskDate').value = "";
+    document.getElementById('taskTime').value = "";
+}
+
+function toggleTask(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) { task.completed = !task.completed; renderTasks(); updateStats(); }
+}
+
+function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    renderTasks();
+    updateStats();
+}
+
+function renderTasks() {
+    const list = document.getElementById('taskList');
+    if (tasks.length === 0) {
+        list.innerHTML = `<p style="text-align:center;color:#fff;padding:20px;">No tasks yet</p>`;
+        return;
+    }
+
+    list.innerHTML = tasks.map(t => `
+        <li class="task-item ${t.completed ? "completed" : ""}">
+            <div class="task-top">
+                <input type="checkbox" ${t.completed ? "checked" : ""} onchange="toggleTask(${t.id})">
+                <span class="task-text">${t.text}</span>
+                <button class="delete-btn" onclick="deleteTask(${t.id})">Delete</button>
+            </div>
+            <div class="task-datetime">📅 ${t.date} &nbsp;&nbsp; ⏰ ${t.time}</div>
+        </li>
+    `).join('');
+}
+
+function updateStats() {
+    document.getElementById('totalTasks').innerText = tasks.length;
+    document.getElementById('completedTasks').innerText = tasks.filter(t => t.completed).length;
+    document.getElementById('pendingTasks').innerText = tasks.filter(t => !t.completed).length;
+}
+
+setInterval(() => {
+    const now = new Date();
+    tasks.forEach(task => {
+        if (!task.completed) {
+            const taskTime = new Date(task.date + " " + task.time);
+            if (now >= taskTime && !task.notified) {
+                if (Notification.permission === "granted") {
+                    new Notification("Task Reminder", { body: task.text + " (Due now)", icon: "https://cdn-icons-png.flaticon.com/512/1827/1827314.png" });
+                }
+                alert("⏰ Task Reminder: " + task.text);
+                task.notified = true;
+            }
+        }
+    });
+}, 1000);
+</script>
+
+</body>
+</html>
